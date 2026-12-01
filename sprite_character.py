@@ -189,6 +189,7 @@ class SpriteCharacter:
         self._hats: dict[str, tuple[cairo.ImageSurface, tuple[int, int], int]] = {}
         self._fronts: dict[int, cairo.ImageSurface] = {}
         self._headroom: dict[tuple[str, int], int] = {}
+        self._sideroom: dict[tuple[str, int], int] = {}
         self.hat: str | None = None
         self._load_extra_animations(mascot_path)
 
@@ -343,6 +344,24 @@ class SpriteCharacter:
             self._headroom[key] = max(0, math.ceil(-highest))
         return self._headroom[key]
 
+    def sideroom(self, idx: int) -> int:
+        anchor = self._heads.get(idx) if self.hat else None
+        if anchor is None:
+            return 0
+        key = (self.hat, idx)
+        if key not in self._sideroom:
+            image, (ox, oy), top = self._hats[self.hat]
+            x, y, angle, flip = anchor
+            a = math.radians(angle)
+            corners = [((ox - cx) if flip else (cx - ox), cy - oy)
+                       for cx in (0, image.get_width()) for cy in (top, image.get_height())]
+            leftmost = min(x + cx * math.cos(a) - cy * math.sin(a) for cx, cy in corners)
+            self._sideroom[key] = max(0, math.ceil(-leftmost))
+        return self._sideroom[key]
+
+    def current_sideroom(self) -> int:
+        return self.sideroom(self.shown_index())
+
     def overhang(self) -> int:
         idx = self.shown_index()
         surface = self._sprites.get(idx)
@@ -359,14 +378,16 @@ class SpriteCharacter:
         ctx.save()
 
         # Scale to the window width; frames taller than wide stand on the bottom edge
-        scale = width / surface.get_width()
+        room = self.sideroom(idx)
+        scale = width / (surface.get_width() + room)
         ctx.translate(0, height - surface.get_height() * scale)
 
         # Flip horizontally when facing right (sprites face left by default)
         if facing > 0:
-            ctx.translate(width, 0)
+            ctx.translate(surface.get_width() * scale, 0)
             ctx.scale(-scale, scale)
         else:
+            ctx.translate(room * scale, 0)
             ctx.scale(scale, scale)
 
         ctx.set_source_surface(surface, 0, 0)

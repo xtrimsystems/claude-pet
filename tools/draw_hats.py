@@ -29,6 +29,7 @@ EYE_GAP = 30
 BAND_HEIGHT = 18
 PROPS_UNDER_HAT = 300
 SIDE_SLACK = 12
+SIDE_ROOM = 40
 CLOSED_SOCKET_SIZE = (0.5, 1.6)
 CLOSED_SOCKET_RIM = 0.5
 STRAIGHT_WITHIN = math.radians(6)
@@ -243,7 +244,7 @@ class HeadFinder:
         x, y, angle, flip = anchor
         angle = math.radians(angle)
         sides = [x + _turned(angle, -hx if flip else hx, hy)[0] for hx, hy in self._hat_corners]
-        return min(sides) < -SIDE_SLACK or max(sides) > surface.get_width() + SIDE_SLACK
+        return min(sides) < -SIDE_ROOM or max(sides) > surface.get_width() + SIDE_SLACK
 
     def usable(self, surface, anchor):
         return anchor is not None and not self.hides_props(surface, anchor) and not self._sticks_out(surface, anchor)

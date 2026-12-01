@@ -893,6 +893,7 @@ class Pet:
         self._last_doze = -DOZE_COOLDOWN_S
         self._last_effort_sign = -EFFORT_SIGN_COOLDOWN_S
         self._shown_overhang = 0
+        self._shown_sideroom = 0
         self._cursor = HyprlandCursor()
         self._next_gaze_poll = 0.0
         self._last_cursor: tuple[float, float] | None = None
@@ -1202,7 +1203,8 @@ class Pet:
             self.character.set_movement(move_name, facing)
 
         self._follow_cursor()
-        if moved or self._drag_active or self.character.overhang() != self._shown_overhang:
+        if (moved or self._drag_active or self.character.overhang() != self._shown_overhang
+                or self.character.current_sideroom() != self._shown_sideroom):
             self._render()
         elif self._visual_key() != prev_visual:
             self._redraw_sprite()
@@ -1224,7 +1226,9 @@ class Pet:
         """
         x, y = self._sprite_pos()
         self._shown_overhang = self.character.overhang()
+        self._shown_sideroom = self.character.current_sideroom()
         overhang = round(self._shown_overhang * self._size / SPRITE_BASE)
+        side = round(self.character.current_sideroom() * self._size / SPRITE_BASE)
         active = None if self._drag_active else self._overlays[self._wander._active_idx]
         for overlay in self._overlays:
             if active is not None and overlay is not active:
@@ -1233,8 +1237,8 @@ class Pet:
                 overlay.update_input_region()
                 continue
             overlay.sprite.set_painter(self.character.draw)
-            overlay.sprite.set_size(self._size, self._size + overhang)
-            overlay.place(overlay.sprite, x, y - overhang)
+            overlay.sprite.set_size(self._size + side, self._size + overhang)
+            overlay.place(overlay.sprite, x - (side if self.character.facing < 0 else 0), y - overhang)
             if self._clone is not None:
                 room = round(self._clone["headroom"] * self._size / SPRITE_BASE)
                 overlay.clone.set_painter(self._draw_clone)
